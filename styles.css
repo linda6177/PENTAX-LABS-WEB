@@ -69,12 +69,9 @@
 .header-right #cpExportBtn{white-space:nowrap}
 .header-right button[hidden]{display:none!important}
 
-.cp-recipe-dialog{width:min(420px,calc(100vw - 32px));padding:22px;border:1px solid var(--stroke);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 20px 64px #0008}
-.cp-recipe-dialog::backdrop{background:#0009;backdrop-filter:blur(4px)}
-.cp-recipe-dialog h2{font-size:16px;margin:0 0 12px}.cp-recipe-dialog p{color:var(--muted);font-size:12px;line-height:1.6;margin:0 0 12px}
-.cp-recipe-dialog textarea{display:block;width:100%;resize:vertical;min-height:76px;padding:10px;border:1px solid var(--stroke);border-radius:8px;background:#202126;color:var(--ink);font:13px/1.6 monospace;outline:none}
-.cp-recipe-dialog textarea:focus{border-color:var(--accent)}.cp-recipe-dialog textarea[aria-invalid=true]{border-color:#ff858d}
-.cp-recipe-dialog #cpRecipeError{color:#ff858d;min-height:19px;margin:6px 0 10px}.cp-recipe-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cp-param-chip{font-family:ui-monospace,Consolas,monospace;font-size:12px;letter-spacing:.45px;white-space:nowrap;position:relative;font-variant-numeric:tabular-nums;cursor:copy}
+.cp-param-chip::after{content:"";position:absolute;right:10px;top:10px;width:8px;height:10px;border:1px solid currentColor;border-radius:2px;box-shadow:2px -2px 0 -1px var(--accent),3px -3px 0 -1px currentColor;opacity:0;transition:opacity .12s ease;pointer-events:none}
+.cp-param-chip:hover::after,.cp-param-chip:focus-visible::after{opacity:1}
 
 /* Rounded select pickers for cross processing and engineering mode. */
 @supports (appearance:base-select) and selector(::picker(select)){

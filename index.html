@@ -156,7 +156,7 @@
               </div>
               <div class="cp-inspector-body">
                 <div class="cp-inspector-pane active" data-cp-inspector-pane="basic">
-                  <button class="studio-button prominent block" id="cpPhotoBtn">选择照片</button>
+                  <button class="studio-button prominent block cp-param-chip" id="cpParamChip" title="点击复制当前正负逆冲参数" aria-label="复制当前正负逆冲参数">-- -- -- -- -- -- -- -- -- --</button>
                   <div class="cp-select-row"><label>生成模式<select id="cpMode"><option value="random">随机预设</option><option value="extended">扩展基底</option></select></label><label>原厂矩阵基底<select id="cpBase"></select></label></div>
                   <div id="cpNativeControls" class="cp-native-controls"></div>
                 </div>
@@ -233,15 +233,6 @@
     </section>
   </div>
 
-  <dialog id="cpRecipeDialog" class="cp-recipe-dialog" aria-labelledby="cpRecipeTitle">
-    <form id="cpRecipeForm">
-      <h2 id="cpRecipeTitle">粘贴正负逆冲参数</h2>
-      <p>可直接粘贴 EXIF 文本、连续 HEX、十六进制或十进制字节列表，自动识别 10B 配方。</p>
-      <textarea id="cpRecipeInput" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="10B HEX 参数" aria-describedby="cpRecipeError" placeholder="06 00 00 04 FD FE 00 02 01 00"></textarea>
-      <p id="cpRecipeError" role="alert"></p>
-      <div class="cp-recipe-actions"><button type="button" class="studio-button neutral" id="cpRecipeCancel">取消</button><button type="submit" class="studio-button prominent">应用参数</button></div>
-    </form>
-  </dialog>
   <input type="file" id="lutFile" accept=".cube,.CUBE,text/plain" multiple hidden>
   <input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp,image/avif" hidden>
   <input type="file" id="cpPhotoFile" accept="image/jpeg,image/png,image/webp" hidden>

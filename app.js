@@ -681,7 +681,7 @@ function chooseCpCurve(channel,selected){
   next[channel]=value;const code=next.join('');if(code===state.cpCurves)return;state.cpCurves=code;refreshCpCurveControls();renderCp();
 }
 function refreshCpCurveControls(){
-  ['R','G','B'].forEach((name,index)=>{$('cpCurve'+name).value=state.cpCurves[index];});$('cpCurveCode').textContent=state.cpCurves;drawCpCurve();
+  ['R','G','B'].forEach((name,index)=>{$('cpCurve'+name).value=state.cpCurves[index];});$('cpCurveCode').textContent=state.cpCurves;refreshCpParamChip();drawCpCurve();
 }
 function drawCpCurve(){
   const canvas=$('cpCurveCanvas'),ctx=canvas.getContext('2d',{colorSpace:'srgb'}),w=canvas.width,h=canvas.height;
@@ -709,7 +709,7 @@ function renderCpUi(){
     const encode=v=>centered?(v<0?v/(-min)*12:v/max*12):v;
     const decode=v=>centered?Math.round(v<0?v*(-min)/12:v*max/12):v;
     slider.min=centered?-12:min;slider.max=centered?12:max;slider.step='1';
-    const update=(v,draw=true,snap=true)=>{v=Math.max(min,Math.min(max,v));const changed=v!==state.cpControls[index];state.cpControls[index]=v;if(snap)slider.value=encode(v);out.textContent=String(v);slider.setAttribute('aria-valuetext',String(v));if(draw&&changed)queueCpRender();};
+    const update=(v,draw=true,snap=true)=>{v=Math.max(min,Math.min(max,v));const changed=v!==state.cpControls[index];state.cpControls[index]=v;if(snap)slider.value=encode(v);out.textContent=String(v);slider.setAttribute('aria-valuetext',String(v));if(changed){refreshCpParamChip();if(draw)queueCpRender();}};
     update(state.cpControls[index],false);
     slider.oninput=()=>update(decode(Number(slider.value)),true,false);
     slider.onchange=()=>{update(decode(Number(slider.value)),false);if(cpRenderFrame||cpRenderTimer)renderCp();};
@@ -758,15 +758,25 @@ function renderCp(draft=false){
 function cpRecipeBytes(){
   const bytes=new Uint8Array(10);bytes[0]=cpBaseId();state.cpControls.forEach((value,index)=>bytes[1+index]=value&255);bytes[6]=state.cpFlag;for(let i=0;i<3;i++)bytes[7+i]=Number(state.cpCurves[i]);return bytes;
 }
+function cpRecipeHex(){return Array.from(cpRecipeBytes(),v=>v.toString(16).padStart(2,'0').toUpperCase()).join(' ');}
+function refreshCpParamChip(){if(!state.cpNative)return;const chip=$('cpParamChip'),hex=cpRecipeHex();chip.textContent=hex;chip.setAttribute('aria-label',tr('复制当前正负逆冲参数','Copy current cross processing parameters')+' '+hex);chip.title=tr('点击复制当前正负逆冲参数','Click to copy current cross processing parameters');}
 async function copyCpRecipe(){
   if(!state.cpNative)return;
-  const hex=Array.from(cpRecipeBytes(),v=>v.toString(16).padStart(2,'0').toUpperCase()).join(' ');
+  const hex=cpRecipeHex();
   try{await navigator.clipboard.writeText(hex);}
   catch{
     const field=document.createElement('textarea');field.value=hex;field.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(field);field.select();let copied=false;try{copied=document.execCommand('copy');}finally{field.remove();}
     if(!copied){window.prompt('请手动复制当前参数',hex);return;}
   }
   notify('已复制当前正负逆冲 10B 参数');
+}
+async function pasteCpRecipe(){
+  if(!state.cpNative)return;
+  let raw;try{raw=await navigator.clipboard.readText();}catch{notify('无法读取剪贴板，请允许浏览器读取剪贴板后重试');return;}
+  if(!raw.trim()){notify('剪贴板为空');return;}
+  let recipe;try{recipe=parseCpRecipe(raw,state.cpNative);}catch(err){notify(err.message||'未识别到有效的正负逆冲参数');return;}
+  state.cpMode=recipe.mode;state.cpBaseIndex=recipe.baseIndex;state.cpControls=recipe.controls;state.cpCurves=recipe.curves;state.cpFlag=recipe.flag;
+  renderCpUi();renderCp();notify(recipe.flag?'已应用色彩参数；非零内部标志暂不参与预览':state.cpOriginal?'已从剪贴板应用正负逆冲参数':'已应用 10B 参数，请选择照片预览');
 }
 function installEvents(){
   $('navToggle').onclick=openNav;$('navMask').onclick=closeNav;$('homeBtn').onclick=()=>goPage('filters');
@@ -832,15 +842,12 @@ function installEvents(){
   $('toggleCompare').onclick=()=>{state.compareMode=(state.compareMode+1)%3;persist();refreshControls();queueRender();};
   $('exportScriptBtn').onclick=()=>exportCameraScript();
   $('engineeringExportBtn').onclick=exportEngineering;$('seasonExportBtn').onclick=exportSeason;
-  const chooseCpPhoto=()=>$('cpPhotoFile').click();$('cpPhotoBtn').onclick=chooseCpPhoto;$('cpPhotoStage').onclick=chooseCpPhoto;$('cpPhotoStage').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseCpPhoto();}};$('cpPhotoFile').onchange=async e=>{if(e.target.files[0])await loadCpPhoto(e.target.files[0]);e.target.value='';};
+  const chooseCpPhoto=()=>$('cpPhotoFile').click();$('cpPhotoStage').onclick=chooseCpPhoto;$('cpPhotoStage').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseCpPhoto();}};$('cpPhotoFile').onchange=async e=>{if(e.target.files[0])await loadCpPhoto(e.target.files[0]);e.target.value='';};
   $('cpMode').onchange=()=>{state.cpMode=$('cpMode').value==='extended'?'extended':'random';state.cpBaseIndex=0;state.cpControls=[0,0,0,0,0];state.cpFlag=0;if(state.cpMode==='random'&&new Set(state.cpCurves).size<3)state.cpCurves='210';renderCpUi();renderCp();};
   $('cpBase').onchange=()=>{state.cpBaseIndex=Number($('cpBase').value)||0;renderCpUi();renderCp();};
   ['R','G','B'].forEach((name,index)=>{$('cpCurve'+name).onchange=()=>chooseCpCurve(index,$('cpCurve'+name).value);});
-  $('cpCopyBtn').onclick=copyCpRecipe;
-  $('cpRecipeBtn').onclick=()=>{if(!state.cpNative)return;const input=$('cpRecipeInput');input.value='';$('cpRecipeError').textContent='';input.removeAttribute('aria-invalid');$('cpRecipeDialog').showModal();input.focus();};
-  $('cpRecipeCancel').onclick=()=>$('cpRecipeDialog').close();
-  $('cpRecipeInput').oninput=()=>{$('cpRecipeError').textContent='';$('cpRecipeInput').removeAttribute('aria-invalid');};
-  $('cpRecipeForm').onsubmit=e=>{e.preventDefault();const input=$('cpRecipeInput');let recipe;try{recipe=parseCpRecipe(input.value,state.cpNative);}catch(err){$('cpRecipeError').textContent=err.message;input.setAttribute('aria-invalid','true');input.focus();return;}state.cpMode=recipe.mode;state.cpBaseIndex=recipe.baseIndex;state.cpControls=recipe.controls;state.cpCurves=recipe.curves;state.cpFlag=recipe.flag;$('cpRecipeDialog').close();renderCpUi();renderCp();notify(recipe.flag?'已应用色彩参数；非零内部标志暂不参与预览':state.cpOriginal?'已应用 10B 正负逆冲参数':'已应用 10B 参数，请选择照片预览');};
+  $('cpCopyBtn').onclick=copyCpRecipe;$('cpParamChip').onclick=copyCpRecipe;
+  $('cpRecipeBtn').onclick=pasteCpRecipe;
   $('cpExportBtn').onclick=()=>{if(!state.cpOriginal)return notify('请先选择照片');if(cpRenderFrame||cpRenderTimer)renderCp();$('cpCanvas').toBlob(blob=>downloadBlob('PentaxLabs_CP.png',blob,'image/png'),'image/png');};
   $('firmwareExportBtn').onclick=exportIstdFirmware;
   $('afOffset').oninput=()=>{$('afValue').textContent=(Number($('afOffset').value)>=0?'+':'')+$('afOffset').value;};$('afExportBtn').onclick=async()=>{try{const files=buildFocusFiles(Number($('afOffset').value));if(window.showDirectoryPicker){const root=await chooseExportRoot('pentax-labs-istd-af-root');await writeFilesToDirectory(root,files);notify('调焦文件已直接写入 '+(root.name||'所选目录'));return;}downloadBlob('PentaxLabs_istD_AF.zip',buildFocusZip(Number($('afOffset').value)),'application/zip');}catch(e){if(e?.name!=='AbortError')notify(e.message||String(e));}};
