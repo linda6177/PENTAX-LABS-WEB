@@ -162,6 +162,27 @@
       ]
     },
     {
+      "model": "K20W",
+      "kind": "single",
+      "status": "机型入口已提供",
+      "files": [
+        "MODSET.495"
+      ],
+      "note": "按用户提供的 K20W 触发文件名，复用 K20D 工程入口内容与操作流程。",
+      "folder": "A_已知进入方法\\K20W工程模式",
+      "sources": [],
+      "tutorial": "K20W 工程模式\n状态：机型入口已提供\n\n文件：MODSET.495\n1. 关机，将工程文件复制到存储卡根目录。\n2. 插卡后保持卡门打开开机；如未进入，可尝试按住 MENU 开机。\n3. 显示 Development / Debug 菜单后，按需要把 DEBUG MODE 由 DIS 改为 EN，并确认。\n4. 退出时将 DEBUG MODE 改回 DIS/OFF，确认；关机取卡，删除触发文件后正常开机。\n\n本次网页导出已核对文件内容，未重新进行实机验证。\n",
+      "display": "K20W",
+      "variants": [
+        {
+          "label": "标准方案",
+          "files": {
+            "MODSET.495": "W09QRU5fREVCVUdfTUVOVV0NCg=="
+          }
+        }
+      ]
+    },
+    {
       "model": "K200D",
       "kind": "single",
       "status": "公开内容重建文件",
