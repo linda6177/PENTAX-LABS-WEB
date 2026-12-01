@@ -871,8 +871,8 @@ function installEvents(){
 }
 
 async function start(){
-  installEvents();
   try{
+    installEvents();
     setStatus(tr('正在加载','Loading'));await loadLibraries();initializeSlots();rebuildFactorySlots();
     const k1iiRuntime=await Promise.allSettled([loadBuiltinRuntime('k1ii')]);
     state.runtimeBases.k1ii=k1iiRuntime[0].status==='fulfilled'?k1iiRuntime[0].value:null;
