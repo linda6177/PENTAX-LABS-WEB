@@ -38,6 +38,9 @@ const originalContext=original.getContext('2d',{colorSpace:'srgb',willReadFreque
 const preview=$('previewCanvas'), previewContext=preview.getContext('2d',{colorSpace:'srgb',willReadFrequently:true});
 const thumbOriginal=document.createElement('canvas'),thumbOriginalContext=thumbOriginal.getContext('2d',{colorSpace:'srgb',willReadFrequently:true});
 const cpOriginal=document.createElement('canvas'), cpOriginalCtx=cpOriginal.getContext('2d',{colorSpace:'srgb',willReadFrequently:true});
+const cpDraft=document.createElement('canvas'),cpDraftCtx=cpDraft.getContext('2d',{colorSpace:'srgb',willReadFrequently:true});
+const cpDraftOutput=document.createElement('canvas');
+let cpRenderFrame=0,cpRenderTimer=0;
 let renderTimer=0,toastTimer=0,curvePointer=null,curveLastTap=null,curveHoverIndex=-1;
 let thumbRevision=0;
 const thumbCache=new Map();
@@ -660,7 +663,8 @@ async function exportIstdFirmware(){
 }
 
 async function loadCpPhoto(file){
-  const bitmap=await createImageBitmap(file),factor=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));cpOriginal.width=Math.max(1,Math.round(bitmap.width*factor));cpOriginal.height=Math.max(1,Math.round(bitmap.height*factor));cpOriginalCtx.drawImage(bitmap,0,0,cpOriginal.width,cpOriginal.height);bitmap.close();state.cpOriginal=file.name;renderCp();
+  const bitmap=await createImageBitmap(file),factor=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));cpOriginal.width=Math.max(1,Math.round(bitmap.width*factor));cpOriginal.height=Math.max(1,Math.round(bitmap.height*factor));cpOriginalCtx.drawImage(bitmap,0,0,cpOriginal.width,cpOriginal.height);bitmap.close();
+  const draftScale=Math.min(1,420/Math.max(cpOriginal.width,cpOriginal.height));cpDraft.width=Math.max(1,Math.round(cpOriginal.width*draftScale));cpDraft.height=Math.max(1,Math.round(cpOriginal.height*draftScale));cpDraftCtx.drawImage(cpOriginal,0,0,cpDraft.width,cpDraft.height);state.cpOriginal=file.name;renderCp();
 }
 function cpModeData(){return state.cpNative?.modes?.[state.cpMode]||{bases:[],limits:[]};}
 function cpBaseId(){const bases=cpModeData().bases;return bases[Math.max(0,Math.min(state.cpBaseIndex,bases.length-1))]??0;}
@@ -699,9 +703,10 @@ function renderCpUi(){
     const encode=v=>centered?(v<0?v/(-min)*12:v/max*12):v;
     const decode=v=>centered?Math.round(v<0?v*(-min)/12:v*max/12):v;
     slider.min=centered?-12:min;slider.max=centered?12:max;slider.step='1';
-    const update=(v,draw=true)=>{v=Math.max(min,Math.min(max,v));const changed=v!==state.cpControls[index];state.cpControls[index]=v;slider.value=encode(v);out.textContent=String(v);slider.setAttribute('aria-valuetext',String(v));if(draw&&changed)renderCp();};
+    const update=(v,draw=true,snap=true)=>{v=Math.max(min,Math.min(max,v));const changed=v!==state.cpControls[index];state.cpControls[index]=v;if(snap)slider.value=encode(v);out.textContent=String(v);slider.setAttribute('aria-valuetext',String(v));if(draw&&changed)queueCpRender();};
     update(state.cpControls[index],false);
-    slider.oninput=()=>update(decode(Number(slider.value)));
+    slider.oninput=()=>update(decode(Number(slider.value)),true,false);
+    slider.onchange=()=>{update(decode(Number(slider.value)),false);if(cpRenderFrame||cpRenderTimer)renderCp();};
     if(centered)slider.onkeydown=e=>{const steps={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1,PageDown:-2,PageUp:2};if(e.key==='Home'||e.key==='End'||e.key in steps){e.preventDefault();update(e.key==='Home'?min:e.key==='End'?max:state.cpControls[index]+steps[e.key]);}};
     wrap.append(head,slider);controls.appendChild(wrap);
   });
@@ -715,8 +720,16 @@ function cpChromaRotate(rgb,matrix){
   const y=.299*rgb[0]+.587*rgb[1]+.114*rgb[2],cb=(rgb[2]-y)/1.772,cr=(rgb[0]-y)/1.402,cb2=matrix[1][1]*cb+matrix[1][2]*cr,cr2=matrix[2][1]*cb+matrix[2][2]*cr,r=y+1.402*cr2,b=y+1.772*cb2,g=(y-.299*r-.114*b)/.587;return [r,g,b].map(v=>Math.max(0,Math.min(1,v)));
 }
 function cpCurveAt(values,x){const p=Math.max(0,Math.min(1,x))*(values.length-1),a=Math.min(values.length-2,Math.floor(p)),f=p-a;return values[a]*(1-f)+values[a+1]*f;}
-function renderCp(){
-  if(!state.cpOriginal||!state.cpNative)return;const canvas=$('cpCanvas');canvas.width=cpOriginal.width;canvas.height=cpOriginal.height;const ctx=canvas.getContext('2d'),img=cpOriginalCtx.getImageData(0,0,cpOriginal.width,cpOriginal.height),px=img.data,base=cpBaseId(),matrix=cpMatrixFor(base).map(row=>row.map(v=>v/256)),[sat,hue,tone,contrast,sharp]=state.cpControls,axis=state.cpNative.axis12,satBank=axis.byte1_normal[sat+4],hueKey=state.cpNative.normal_hue_bases.includes(base)?'byte2_normal':'byte2_special',hueBank=axis[hueKey][hue+4];
+function queueCpRender(){
+  if(!state.cpOriginal)return;
+  if(!cpRenderFrame)cpRenderFrame=requestAnimationFrame(()=>{cpRenderFrame=0;renderCp(true);});
+  clearTimeout(cpRenderTimer);cpRenderTimer=setTimeout(()=>renderCp(),150);
+}
+function renderCp(draft=false){
+  if(!draft){if(cpRenderFrame)cancelAnimationFrame(cpRenderFrame);cpRenderFrame=0;clearTimeout(cpRenderTimer);cpRenderTimer=0;}
+  if(!state.cpOriginal||!state.cpNative)return;const canvas=$('cpCanvas');if(canvas.width!==cpOriginal.width)canvas.width=cpOriginal.width;if(canvas.height!==cpOriginal.height)canvas.height=cpOriginal.height;
+  const source=draft?cpDraft:cpOriginal,sourceCtx=draft?cpDraftCtx:cpOriginalCtx;
+  const ctx=canvas.getContext('2d'),img=sourceCtx.getImageData(0,0,source.width,source.height),px=img.data,base=cpBaseId(),matrix=cpMatrixFor(base).map(row=>row.map(v=>v/256)),[sat,hue,tone,contrast,sharp]=state.cpControls,axis=state.cpNative.axis12,satBank=axis.byte1_normal[sat+4],hueKey=state.cpNative.normal_hue_bases.includes(base)?'byte2_normal':'byte2_special',hueBank=axis[hueKey][hue+4];
   for(let i=0;i<px.length;i+=4){
     let work=cpMatrixApply(matrix,[srgbDecode(px[i]/255),srgbDecode(px[i+1]/255),srgbDecode(px[i+2]/255)]).map(srgbEncode);
     work=cpMatrixApply(satBank,work);work=cpChromaRotate(work,hueBank);
@@ -725,7 +738,7 @@ function renderCp(){
     for(let c=0;c<3;c++){const u=Math.max(0,Math.min(255,Math.round(work[c]*255))),mapped=cpCurveAt(state.cpNative.curves[state.cpCurves[c]],u/255)*255;px[i+c]=Math.max(0,Math.min(255,Math.round(.45*u+.55*mapped)));}
   }
   if(sharp){const source=new Uint8ClampedArray(px),amount=.12*sharp;for(let y=1;y<img.height-1;y++)for(let x=1;x<img.width-1;x++)for(let c=0;c<3;c++){const at=(y*img.width+x)*4+c,blur=(source[at-4]+source[at+4]+source[at-img.width*4]+source[at+img.width*4])/4;px[at]=Math.max(0,Math.min(255,Math.round(source[at]+amount*(source[at]-blur))));}}
-  ctx.putImageData(img,0,0);$('cpEmpty').style.display='none';
+  if(draft){cpDraftOutput.width=img.width;cpDraftOutput.height=img.height;cpDraftOutput.getContext('2d').putImageData(img,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(cpDraftOutput,0,0,canvas.width,canvas.height);}else ctx.putImageData(img,0,0);$('cpEmpty').style.display='none';
 }
 function cpRecipeBytes(){
   const bytes=new Uint8Array(10);bytes[0]=cpBaseId();state.cpControls.forEach((value,index)=>bytes[1+index]=value&255);bytes[6]=0;for(let i=0;i<3;i++)bytes[7+i]=Number(state.cpCurves[i]);return bytes;
@@ -799,7 +812,7 @@ function installEvents(){
   $('cpBase').onchange=()=>{state.cpBaseIndex=Number($('cpBase').value)||0;renderCpUi();renderCp();};
   ['R','G','B'].forEach((name,index)=>{$('cpCurve'+name).onchange=()=>chooseCpCurve(index,$('cpCurve'+name).value);});
   $('cpRecipeBtn').onclick=()=>downloadBlob('PENTAX_CP_10B.bin',cpRecipeBytes(),'application/octet-stream');
-  $('cpExportBtn').onclick=()=>{if(!state.cpOriginal)return notify('请先选择照片');$('cpCanvas').toBlob(blob=>downloadBlob('PentaxLabs_CP.png',blob,'image/png'),'image/png');};
+  $('cpExportBtn').onclick=()=>{if(!state.cpOriginal)return notify('请先选择照片');if(cpRenderFrame||cpRenderTimer)renderCp();$('cpCanvas').toBlob(blob=>downloadBlob('PentaxLabs_CP.png',blob,'image/png'),'image/png');};
   $('firmwareExportBtn').onclick=exportIstdFirmware;
   $('afOffset').oninput=()=>{$('afValue').textContent=(Number($('afOffset').value)>=0?'+':'')+$('afOffset').value;};$('afExportBtn').onclick=async()=>{try{const files=buildFocusFiles(Number($('afOffset').value));if(window.showDirectoryPicker){const root=await chooseExportRoot('pentax-labs-istd-af-root');await writeFilesToDirectory(root,files);notify('调焦文件已直接写入 '+(root.name||'所选目录'));return;}downloadBlob('PentaxLabs_istD_AF.zip',buildFocusZip(Number($('afOffset').value)),'application/zip');}catch(e){if(e?.name!=='AbortError')notify(e.message||String(e));}};
   const stage=$('photoStage');stage.ondragover=e=>{e.preventDefault();stage.classList.add('drag-over');};stage.ondragleave=()=>stage.classList.remove('drag-over');stage.ondrop=async e=>{e.preventDefault();stage.classList.remove('drag-over');const files=Array.from(e.dataTransfer.files),cubes=files.filter(f=>/\.cube$/i.test(f.name));if(cubes.length)await importFiles(cubes);const photo=files.find(f=>f.type.startsWith('image/'));if(photo)await loadPhoto(photo);};
