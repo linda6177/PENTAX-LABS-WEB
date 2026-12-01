@@ -10,6 +10,7 @@ import {
 } from './runtime.js';
 import {LANGUAGE_OPTIONS, resolveLanguage, tr as i18nTr} from './i18n.js';
 import {buildEngineeringEntries, engineeringCommandDetails} from './engineering_commands.js';
+import {cpModeConfig,parseCpRecipe} from './cp_recipe.js';
 
 const $=id=>document.getElementById(id);
 const STORAGE_KEY='pentax-labs-web-beta80-parity-v2';
@@ -666,7 +667,7 @@ async function loadCpPhoto(file){
   const bitmap=await createImageBitmap(file),factor=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));cpOriginal.width=Math.max(1,Math.round(bitmap.width*factor));cpOriginal.height=Math.max(1,Math.round(bitmap.height*factor));cpOriginalCtx.drawImage(bitmap,0,0,cpOriginal.width,cpOriginal.height);bitmap.close();
   const draftScale=Math.min(1,420/Math.max(cpOriginal.width,cpOriginal.height));cpDraft.width=Math.max(1,Math.round(cpOriginal.width*draftScale));cpDraft.height=Math.max(1,Math.round(cpOriginal.height*draftScale));cpDraftCtx.drawImage(cpOriginal,0,0,cpDraft.width,cpDraft.height);state.cpOriginal=file.name;renderCp();
 }
-function cpModeData(){return state.cpNative?.modes?.[state.cpMode]||{bases:[],limits:[]};}
+function cpModeData(){return cpModeConfig(state.cpNative,state.cpMode);}
 function cpBaseId(){const bases=cpModeData().bases;return bases[Math.max(0,Math.min(state.cpBaseIndex,bases.length-1))]??0;}
 function cpMatrixFor(base=cpBaseId()){return state.cpNative.matrices_q8[String(base)].map(row=>row.map(Number));}
 function chooseCpCurve(channel,selected){
@@ -811,7 +812,10 @@ function installEvents(){
   $('cpMode').onchange=()=>{state.cpMode=$('cpMode').value==='extended'?'extended':'random';state.cpBaseIndex=0;state.cpControls=[0,0,0,0,0];if(state.cpMode==='random'&&new Set(state.cpCurves).size<3)state.cpCurves='210';renderCpUi();renderCp();};
   $('cpBase').onchange=()=>{state.cpBaseIndex=Number($('cpBase').value)||0;renderCpUi();renderCp();};
   ['R','G','B'].forEach((name,index)=>{$('cpCurve'+name).onchange=()=>chooseCpCurve(index,$('cpCurve'+name).value);});
-  $('cpRecipeBtn').onclick=()=>downloadBlob('PENTAX_CP_10B.bin',cpRecipeBytes(),'application/octet-stream');
+  $('cpRecipeBtn').onclick=()=>{if(!state.cpNative)return;const input=$('cpRecipeInput');input.value='';$('cpRecipeError').textContent='';input.removeAttribute('aria-invalid');$('cpRecipeDialog').showModal();input.focus();};
+  $('cpRecipeCancel').onclick=()=>$('cpRecipeDialog').close();
+  $('cpRecipeInput').oninput=()=>{$('cpRecipeError').textContent='';$('cpRecipeInput').removeAttribute('aria-invalid');};
+  $('cpRecipeForm').onsubmit=e=>{e.preventDefault();const input=$('cpRecipeInput');let recipe;try{recipe=parseCpRecipe(input.value,state.cpNative);}catch(err){$('cpRecipeError').textContent=err.message;input.setAttribute('aria-invalid','true');input.focus();return;}state.cpMode=recipe.mode;state.cpBaseIndex=recipe.baseIndex;state.cpControls=recipe.controls;state.cpCurves=recipe.curves;$('cpRecipeDialog').close();renderCpUi();renderCp();notify(state.cpOriginal?'已应用 10B 正负逆冲参数':'已应用 10B 参数，请选择照片预览');};
   $('cpExportBtn').onclick=()=>{if(!state.cpOriginal)return notify('请先选择照片');if(cpRenderFrame||cpRenderTimer)renderCp();$('cpCanvas').toBlob(blob=>downloadBlob('PentaxLabs_CP.png',blob,'image/png'),'image/png');};
   $('firmwareExportBtn').onclick=exportIstdFirmware;
   $('afOffset').oninput=()=>{$('afValue').textContent=(Number($('afOffset').value)>=0?'+':'')+$('afOffset').value;};$('afExportBtn').onclick=async()=>{try{const files=buildFocusFiles(Number($('afOffset').value));if(window.showDirectoryPicker){const root=await chooseExportRoot('pentax-labs-istd-af-root');await writeFilesToDirectory(root,files);notify('调焦文件已直接写入 '+(root.name||'所选目录'));return;}downloadBlob('PentaxLabs_istD_AF.zip',buildFocusZip(Number($('afOffset').value)),'application/zip');}catch(e){if(e?.name!=='AbortError')notify(e.message||String(e));}};

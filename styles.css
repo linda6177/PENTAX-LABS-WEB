@@ -67,6 +67,13 @@
 
 #cpPhotoStage{cursor:pointer}#cpPhotoStage:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
+.cp-recipe-dialog{width:min(420px,calc(100vw - 32px));padding:22px;border:1px solid var(--stroke);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 20px 64px #0008}
+.cp-recipe-dialog::backdrop{background:#0009;backdrop-filter:blur(4px)}
+.cp-recipe-dialog h2{font-size:16px;margin:0 0 12px}.cp-recipe-dialog p{color:var(--muted);font-size:12px;line-height:1.6;margin:0 0 12px}
+.cp-recipe-dialog textarea{display:block;width:100%;resize:vertical;min-height:76px;padding:10px;border:1px solid var(--stroke);border-radius:8px;background:#202126;color:var(--ink);font:13px/1.6 monospace;outline:none}
+.cp-recipe-dialog textarea:focus{border-color:var(--accent)}.cp-recipe-dialog textarea[aria-invalid=true]{border-color:#ff858d}
+.cp-recipe-dialog #cpRecipeError{color:#ff858d;min-height:19px;margin:6px 0 10px}.cp-recipe-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
 /* Cross-processing select pickers: retain native keyboard and selection behavior. */
 @supports (appearance:base-select) and selector(::picker(select)){
   .cp-controls select,.cp-controls select::picker(select){appearance:base-select}

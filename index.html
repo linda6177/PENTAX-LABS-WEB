@@ -166,7 +166,7 @@
                   <div class="cp-curve-selectors"><label>R<select id="cpCurveR"><option>0</option><option>1</option><option>2</option></select></label><label>G<select id="cpCurveG"><option>0</option><option>1</option><option>2</option></select></label><label>B<select id="cpCurveB"><option>0</option><option>1</option><option>2</option></select></label></div>
                 </div>
               </div>
-              <div class="cp-export-row"><button class="studio-button neutral" id="cpRecipeBtn">导出 10B 机内配方</button><button class="studio-button prominent" id="cpExportBtn">导出当前预览 PNG</button></div>
+              <div class="cp-export-row"><button class="studio-button neutral" id="cpRecipeBtn">粘贴参数</button><button class="studio-button prominent" id="cpExportBtn">导出当前预览 PNG</button></div>
             </div>
           </div>
         </div>
@@ -232,6 +232,15 @@
     </section>
   </div>
 
+  <dialog id="cpRecipeDialog" class="cp-recipe-dialog" aria-labelledby="cpRecipeTitle">
+    <form id="cpRecipeForm">
+      <h2 id="cpRecipeTitle">粘贴正负逆冲参数</h2>
+      <p>请输入 10 字节十六进制配方，支持连续 HEX 或空格、逗号分隔。</p>
+      <textarea id="cpRecipeInput" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="10B HEX 参数" aria-describedby="cpRecipeError" placeholder="06 00 00 04 FD FE 00 02 01 00"></textarea>
+      <p id="cpRecipeError" role="alert"></p>
+      <div class="cp-recipe-actions"><button type="button" class="studio-button neutral" id="cpRecipeCancel">取消</button><button type="submit" class="studio-button prominent">应用参数</button></div>
+    </form>
+  </dialog>
   <input type="file" id="lutFile" accept=".cube,.CUBE,text/plain" multiple hidden>
   <input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp,image/avif" hidden>
   <input type="file" id="cpPhotoFile" accept="image/jpeg,image/png,image/webp" hidden>
