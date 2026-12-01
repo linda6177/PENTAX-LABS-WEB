@@ -42,6 +42,8 @@ const cpOriginal=document.createElement('canvas'), cpOriginalCtx=cpOriginal.getC
 const cpDraft=document.createElement('canvas'),cpDraftCtx=cpDraft.getContext('2d',{colorSpace:'srgb',willReadFrequently:true});
 const cpDraftOutput=document.createElement('canvas');
 let cpRenderFrame=0,cpRenderTimer=0;
+const cpStageCache=[null,null];
+let cpCurveLuts=null;
 let renderTimer=0,toastTimer=0,curvePointer=null,curveLastTap=null,curveHoverIndex=-1;
 let thumbRevision=0;
 const thumbCache=new Map();
@@ -665,7 +667,7 @@ async function exportIstdFirmware(){
 
 async function loadCpPhoto(file){
   const bitmap=await createImageBitmap(file),factor=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));cpOriginal.width=Math.max(1,Math.round(bitmap.width*factor));cpOriginal.height=Math.max(1,Math.round(bitmap.height*factor));cpOriginalCtx.drawImage(bitmap,0,0,cpOriginal.width,cpOriginal.height);bitmap.close();
-  const draftScale=Math.min(1,420/Math.max(cpOriginal.width,cpOriginal.height));cpDraft.width=Math.max(1,Math.round(cpOriginal.width*draftScale));cpDraft.height=Math.max(1,Math.round(cpOriginal.height*draftScale));cpDraftCtx.drawImage(cpOriginal,0,0,cpDraft.width,cpDraft.height);state.cpOriginal=file.name;renderCp();
+  const draftScale=Math.min(1,420/Math.max(cpOriginal.width,cpOriginal.height));cpDraft.width=Math.max(1,Math.round(cpOriginal.width*draftScale));cpDraft.height=Math.max(1,Math.round(cpOriginal.height*draftScale));cpDraftCtx.drawImage(cpOriginal,0,0,cpDraft.width,cpDraft.height);cpStageCache.fill(null);state.cpOriginal=file.name;renderCp();
 }
 function cpModeData(){return cpModeConfig(state.cpNative,state.cpMode);}
 function cpBaseId(){const bases=cpModeData().bases;return bases[Math.max(0,Math.min(state.cpBaseIndex,bases.length-1))]??0;}
@@ -676,7 +678,10 @@ function chooseCpCurve(channel,selected){
     const other=next.findIndex((entry,index)=>index!==channel&&entry===value);
     if(other>=0)next[other]=old;
   }
-  next[channel]=value;state.cpCurves=next.join('');renderCpUi();renderCp();
+  next[channel]=value;const code=next.join('');if(code===state.cpCurves)return;state.cpCurves=code;refreshCpCurveControls();renderCp();
+}
+function refreshCpCurveControls(){
+  ['R','G','B'].forEach((name,index)=>{$('cpCurve'+name).value=state.cpCurves[index];});$('cpCurveCode').textContent=state.cpCurves;drawCpCurve();
 }
 function drawCpCurve(){
   const canvas=$('cpCurveCanvas'),ctx=canvas.getContext('2d',{colorSpace:'srgb'}),w=canvas.width,h=canvas.height;
@@ -711,7 +716,7 @@ function renderCpUi(){
     if(centered)slider.onkeydown=e=>{const steps={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1,PageDown:-2,PageUp:2};if(e.key==='Home'||e.key==='End'||e.key in steps){e.preventDefault();update(e.key==='Home'?min:e.key==='End'?max:state.cpControls[index]+steps[e.key]);}};
     wrap.append(head,slider);controls.appendChild(wrap);
   });
-  ['R','G','B'].forEach((name,index)=>{$('cpCurve'+name).value=state.cpCurves[index];});$('cpCurveCode').textContent=state.cpCurves;drawCpCurve();
+  refreshCpCurveControls();
   translateStatic(document.body);
 }
 function srgbDecode(v){v=Math.max(0,Math.min(1,v));return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}
@@ -730,14 +735,23 @@ function renderCp(draft=false){
   if(!draft){if(cpRenderFrame)cancelAnimationFrame(cpRenderFrame);cpRenderFrame=0;clearTimeout(cpRenderTimer);cpRenderTimer=0;}
   if(!state.cpOriginal||!state.cpNative)return;const canvas=$('cpCanvas');if(canvas.width!==cpOriginal.width)canvas.width=cpOriginal.width;if(canvas.height!==cpOriginal.height)canvas.height=cpOriginal.height;
   const source=draft?cpDraft:cpOriginal,sourceCtx=draft?cpDraftCtx:cpOriginalCtx;
-  const ctx=canvas.getContext('2d'),img=sourceCtx.getImageData(0,0,source.width,source.height),px=img.data,base=cpBaseId(),matrix=cpMatrixFor(base).map(row=>row.map(v=>v/256)),[sat,hue,tone,contrast,sharp]=state.cpControls,axis=state.cpNative.axis12,satBank=axis.byte1_normal[sat+4],hueKey=state.cpNative.normal_hue_bases.includes(base)?'byte2_normal':'byte2_special',hueBank=axis[hueKey][hue+4];
-  for(let i=0;i<px.length;i+=4){
+  const ctx=canvas.getContext('2d'),base=cpBaseId(),[sat,hue,tone,contrast,sharp]=state.cpControls;
+  const slot=draft?1:0,key=[base,sat,hue,tone,contrast].join(',');
+  let cached=cpStageCache[slot];
+  if(!cached||cached.key!==key){
+    const pre=sourceCtx.getImageData(0,0,source.width,source.height),px=pre.data,matrix=cpMatrixFor(base).map(row=>row.map(v=>v/256)),axis=state.cpNative.axis12,satBank=axis.byte1_normal[sat+4],hueKey=state.cpNative.normal_hue_bases.includes(base)?'byte2_normal':'byte2_special',hueBank=axis[hueKey][hue+4];
+    for(let i=0;i<px.length;i+=4){
     let work=cpMatrixApply(matrix,[srgbDecode(px[i]/255),srgbDecode(px[i+1]/255),srgbDecode(px[i+2]/255)]).map(srgbEncode);
     work=cpMatrixApply(satBank,work);work=cpChromaRotate(work,hueBank);
     if(tone)work=work.map(v=>Math.max(0,Math.min(1,v+.18*tone*v*(1-v))));
     if(contrast)work=work.map(v=>Math.max(0,Math.min(1,.5+(v-.5)*(1+.11*contrast))));
-    for(let c=0;c<3;c++){const u=Math.max(0,Math.min(255,Math.round(work[c]*255))),mapped=cpCurveAt(state.cpNative.curves[state.cpCurves[c]],u/255)*255;px[i+c]=Math.max(0,Math.min(255,Math.round(.45*u+.55*mapped)));}
+      for(let c=0;c<3;c++)px[i+c]=Math.max(0,Math.min(255,Math.round(work[c]*255)));
+    }
+    cached=cpStageCache[slot]={key,pre,out:new ImageData(pre.width,pre.height)};
   }
+  if(!cpCurveLuts||cpCurveLuts.source!==state.cpNative.curves){const source=state.cpNative.curves;cpCurveLuts={source,tables:['0','1','2'].map(id=>Uint8Array.from({length:256},(_,u)=>Math.max(0,Math.min(255,Math.round(.45*u+.55*(cpCurveAt(source[id],u/255)*255))))))};}
+  const img=cached.out,px=img.data,pre=cached.pre.data,[r,g,b]=Array.from(state.cpCurves,id=>cpCurveLuts.tables[Number(id)]);
+  for(let i=0;i<px.length;i+=4){px[i]=r[pre[i]];px[i+1]=g[pre[i+1]];px[i+2]=b[pre[i+2]];px[i+3]=pre[i+3];}
   if(sharp){const source=new Uint8ClampedArray(px),amount=.12*sharp;for(let y=1;y<img.height-1;y++)for(let x=1;x<img.width-1;x++)for(let c=0;c<3;c++){const at=(y*img.width+x)*4+c,blur=(source[at-4]+source[at+4]+source[at-img.width*4]+source[at+img.width*4])/4;px[at]=Math.max(0,Math.min(255,Math.round(source[at]+amount*(source[at]-blur))));}}
   if(draft){cpDraftOutput.width=img.width;cpDraftOutput.height=img.height;cpDraftOutput.getContext('2d').putImageData(img,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(cpDraftOutput,0,0,canvas.width,canvas.height);}else ctx.putImageData(img,0,0);$('cpEmpty').style.display='none';
 }
