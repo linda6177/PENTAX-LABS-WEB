@@ -146,7 +146,7 @@
         <div class="tool-wrap wide-tool">
           <div class="tool-heading"><h1>正负逆冲 <small>Cross Processing</small></h1><p>原厂矩阵银行 · 五项机内参数 · RGB ROM 曲线；浏览器本地预览。</p></div>
           <div class="cp-grid">
-            <div class="tool-card cp-preview"><canvas id="cpCanvas"></canvas><div id="cpEmpty">选择照片开始</div></div>
+            <div class="tool-card cp-preview" id="cpPhotoStage" role="button" tabindex="0" aria-label="选择照片"><canvas id="cpCanvas"></canvas><div id="cpEmpty">选择照片开始</div></div>
             <div class="tool-card cp-controls">
               <div class="cp-control-head"><strong>调整工具</strong><span>ROM</span></div>
               <div class="cp-inspector-tabs" id="cpInspectorTabs">
@@ -175,7 +175,7 @@
       <section class="page tool-page" data-page="engineering">
         <div class="tool-wrap">
           <div class="tool-heading"><h1>工程模式 <small>Service & Factory</small></h1><p>选择型号与入口类型，导出当前项目已核验的工程文件。</p></div>
-          <div class="tool-card row-card"><label>相机型号</label><select id="engineeringModel"></select><label>工程入口</label><select id="engineeringVariant"></select><button class="studio-button prominent" id="engineeringExportBtn">导出工程文件</button></div>
+          <div class="tool-card row-card engineering-row"><label for="engineeringModel">相机型号</label><select id="engineeringModel"></select><label for="engineeringVariant">工程入口</label><select id="engineeringVariant"></select><label for="engineeringCommand">命令</label><select id="engineeringCommand"></select><button class="studio-button prominent" id="engineeringExportBtn">导出工程文件</button></div>
           <div class="tool-card"><h2 id="engineeringTitle">—</h2><pre class="tutorial" id="engineeringTutorial">加载工程数据…</pre></div>
         </div>
       </section>

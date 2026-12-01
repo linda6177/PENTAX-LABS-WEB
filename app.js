@@ -9,6 +9,7 @@ import {
   buildFocusZip, buildFocusFiles, base64Bytes, zipStore,
 } from './runtime.js';
 import {LANGUAGE_OPTIONS, resolveLanguage, tr as i18nTr} from './i18n.js';
+import {buildEngineeringEntries, engineeringCommandDetails} from './engineering_commands.js';
 
 const $=id=>document.getElementById(id);
 const STORAGE_KEY='pentax-labs-web-beta80-parity-v2';
@@ -587,25 +588,36 @@ function variantLabel(v){
 }
 function setupEngineering(){
   const model=$('engineeringModel');model.replaceChildren();engineeringModels().forEach((m,i)=>model.add(new Option(m.display||m.model,String(i))));
-  model.onchange=refreshEngineering;refreshEngineering();
+  model.onchange=refreshEngineering;$('engineeringVariant').onchange=refreshEngineeringCommands;$('engineeringCommand').onchange=refreshEngineeringDetails;refreshEngineering();
   const season=$('seasonModel');season.replaceChildren();seasonModels().forEach((m,i)=>season.add(new Option(m.display||m.model,String(i))));
   season.value=String(Math.max(0,seasonModels().findIndex(m=>m.model==='K-1 II')));season.onchange=refreshSeason;refreshSeason();
   translateStatic(document.body);
 }
 function refreshEngineering(){
-  const m=engineeringModels()[Number($('engineeringModel').value)||0],variants=m?.variants||[],select=$('engineeringVariant');
+  const m=engineeringModels()[Number($('engineeringModel').value)||0],variants=buildEngineeringEntries(m,seasonModels()),select=$('engineeringVariant');
+  const prev=select._model===m?.model?select.value:'0';
   select.replaceChildren();variants.forEach((v,i)=>select.add(new Option(variantLabel(v),String(i))));
   if(!variants.length)select.add(new Option(tr('按键进入 · 无需导出文件','Button entry · no files to export'),''));
-  select.disabled=!variants.length;select._variants=variants;
-  const canExport=variants.some(v=>Object.keys(v.files||{}).length>0),exportButton=$('engineeringExportBtn');
-  exportButton.disabled=!canExport;exportButton.textContent=canExport?tr('导出工程文件','Export engineering files'):tr('仅查看教程','Tutorial only');
+  select.disabled=!variants.length;select._variants=variants;select._model=m?.model;select.value=variants[Number(prev)]?prev:'0';
+  refreshEngineeringCommands();
+}
+function refreshEngineeringCommands(){
+  const variant=$('engineeringVariant'),v=variant._variants?.[Number(variant.value)||0],select=$('engineeringCommand');
+  const commands=v?.commands||[];select.replaceChildren();commands.forEach((c,i)=>select.add(new Option(c.label,String(i))));
+  select._commands=commands;select.disabled=commands.length<=1;select.value='0';refreshEngineeringDetails();
+}
+function selectedEngineeringCommand(){const select=$('engineeringCommand');return select._commands?.[Number(select.value)||0];}
+function refreshEngineeringDetails(){
+  const m=engineeringModels()[Number($('engineeringModel').value)||0],c=selectedEngineeringCommand();
+  const canExport=Object.keys(c?.files||{}).length>0,exportButton=$('engineeringExportBtn');
+  exportButton.disabled=!canExport;exportButton.textContent=canExport?tr('导出工程文件','Export engineering files'):c?.candidate?tr('待验证 · 不可导出','Unverified · no export'):tr('仅查看教程','Tutorial only');
   $('engineeringTitle').textContent=m?`${m.display||m.model}${m.status?' · '+m.status:''}`:'—';
   let tutorial=m?.tutorial||m?.note||tr('该机型暂无工程模式说明。','No service-mode instructions are available for this model.');
   if(m?.note&&tutorial&&!tutorial.includes(m.note))tutorial+='\n\n'+m.note;
-  $('engineeringTutorial').textContent=tutorial;
+  $('engineeringTutorial').textContent=engineeringCommandDetails(c)||tutorial;
 }
 async function exportEngineering(){
-  const model=engineeringModels()[Number($('engineeringModel').value)||0],variants=$('engineeringVariant')._variants||[],v=variants[Number($('engineeringVariant').value)||0];
+  const model=engineeringModels()[Number($('engineeringModel').value)||0],v=selectedEngineeringCommand();
   if(!v||!Object.keys(v.files||{}).length)return notify('该机型仅提供按键教程，无可导出文件');
   const files={};for(const [name,b64] of Object.entries(v.files||{}))files[name]=base64Bytes(b64);
   try{
@@ -613,7 +625,8 @@ async function exportEngineering(){
       const root=await chooseExportRoot('pentax-labs-engineering-root');
       await writeFilesToDirectory(root,files);notify('工程文件已直接写入 '+(root.name||'所选目录'));return;
     }
-    downloadBlob('PentaxLabs_'+safeName(model.display||model.model)+'_Engineering.zip',zipStore(files),'application/zip');
+    const suffix=v.command==='OPEN_DEBUG_MENU'?'Engineering':safeName(v.label);
+    downloadBlob('PentaxLabs_'+safeName(model.display||model.model)+'_'+suffix+'.zip',zipStore(files),'application/zip');
     notify('当前浏览器不支持目录直写，已回退下载 ZIP');
   }catch(e){if(e?.name!=='AbortError')notify(e.message||String(e));}
 }
@@ -677,7 +690,21 @@ function renderCpUi(){
   document.querySelectorAll('[data-cp-inspector-pane]').forEach(p=>p.classList.toggle('active',p.dataset.cpInspectorPane===state.cpInspector));
   $('cpMode').value=state.cpMode;const select=$('cpBase');select.replaceChildren();cpModeData().bases.forEach((base,index)=>select.add(new Option(`${String(base).padStart(2,'0')} · ${state.cpNative.labels[String(base)]}`,String(index))));select.value=String(state.cpBaseIndex);
   const controls=$('cpNativeControls');controls.replaceChildren();const limits=cpModeData().limits;
-  state.cpNative.control_labels.forEach((label,index)=>{const wrap=document.createElement('label');wrap.className='control';const head=document.createElement('span'),name=document.createElement('span'),out=document.createElement('output');name.textContent=tr(label,label);out.textContent=String(state.cpControls[index]);head.append(name,out);const slider=document.createElement('input');slider.type='range';slider.min=limits[index][0];slider.max=limits[index][1];slider.step='1';slider.value=state.cpControls[index];slider.oninput=()=>{state.cpControls[index]=Number(slider.value);out.textContent=slider.value;renderCp();};wrap.append(head,slider);controls.appendChild(wrap);});
+  state.cpNative.control_labels.forEach((label,index)=>{
+    const wrap=document.createElement('label');wrap.className='control';
+    const head=document.createElement('span'),name=document.createElement('span'),out=document.createElement('output');name.textContent=tr(label,label);head.append(name,out);
+    const slider=document.createElement('input');slider.type='range';
+    const [min,max]=limits[index],centered=index===0&&min<0&&max>0&&-min!==max;
+    // Keep the ROM's asymmetric saturation limits, but center neutral zero visually.
+    const encode=v=>centered?(v<0?v/(-min)*12:v/max*12):v;
+    const decode=v=>centered?Math.round(v<0?v*(-min)/12:v*max/12):v;
+    slider.min=centered?-12:min;slider.max=centered?12:max;slider.step='1';
+    const update=(v,draw=true)=>{v=Math.max(min,Math.min(max,v));const changed=v!==state.cpControls[index];state.cpControls[index]=v;slider.value=encode(v);out.textContent=String(v);slider.setAttribute('aria-valuetext',String(v));if(draw&&changed)renderCp();};
+    update(state.cpControls[index],false);
+    slider.oninput=()=>update(decode(Number(slider.value)));
+    if(centered)slider.onkeydown=e=>{const steps={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1,PageDown:-2,PageUp:2};if(e.key==='Home'||e.key==='End'||e.key in steps){e.preventDefault();update(e.key==='Home'?min:e.key==='End'?max:state.cpControls[index]+steps[e.key]);}};
+    wrap.append(head,slider);controls.appendChild(wrap);
+  });
   ['R','G','B'].forEach((name,index)=>{$('cpCurve'+name).value=state.cpCurves[index];});$('cpCurveCode').textContent=state.cpCurves;drawCpCurve();
   translateStatic(document.body);
 }
@@ -767,7 +794,7 @@ function installEvents(){
   $('toggleCompare').onclick=()=>{state.compareMode=(state.compareMode+1)%3;persist();refreshControls();queueRender();};
   $('exportScriptBtn').onclick=()=>exportCameraScript();
   $('engineeringExportBtn').onclick=exportEngineering;$('seasonExportBtn').onclick=exportSeason;
-  $('cpPhotoBtn').onclick=()=>$('cpPhotoFile').click();$('cpPhotoFile').onchange=async e=>{if(e.target.files[0])await loadCpPhoto(e.target.files[0]);e.target.value='';};
+  const chooseCpPhoto=()=>$('cpPhotoFile').click();$('cpPhotoBtn').onclick=chooseCpPhoto;$('cpPhotoStage').onclick=chooseCpPhoto;$('cpPhotoStage').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseCpPhoto();}};$('cpPhotoFile').onchange=async e=>{if(e.target.files[0])await loadCpPhoto(e.target.files[0]);e.target.value='';};
   $('cpMode').onchange=()=>{state.cpMode=$('cpMode').value==='extended'?'extended':'random';state.cpBaseIndex=0;state.cpControls=[0,0,0,0,0];if(state.cpMode==='random'&&new Set(state.cpCurves).size<3)state.cpCurves='210';renderCpUi();renderCp();};
   $('cpBase').onchange=()=>{state.cpBaseIndex=Number($('cpBase').value)||0;renderCpUi();renderCp();};
   ['R','G','B'].forEach((name,index)=>{$('cpCurve'+name).onchange=()=>chooseCpCurve(index,$('cpCurve'+name).value);});

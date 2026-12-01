@@ -62,3 +62,7 @@
 .curve-box{overscroll-behavior:contain;touch-action:none}
 .curve-canvas{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:crosshair}
 .curve-canvas:active{cursor:grabbing}
+
+.engineering-row{flex-wrap:wrap;gap:10px 12px}.engineering-row label{white-space:nowrap}.engineering-row select{min-width:120px;max-width:100%;flex:1 1 130px;width:0}.engineering-row #engineeringCommand{flex-basis:175px}.engineering-row .studio-button{flex-shrink:0;white-space:nowrap}
+
+#cpPhotoStage{cursor:pointer}#cpPhotoStage:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
