@@ -148,7 +148,7 @@
           <div class="cp-grid">
             <div class="tool-card cp-preview" id="cpPhotoStage" role="button" tabindex="0" aria-label="选择照片"><canvas id="cpCanvas"></canvas><div id="cpEmpty">选择照片开始</div></div>
             <div class="tool-card cp-controls">
-              <div class="cp-control-head"><strong>调整工具</strong><span>ROM</span></div>
+              <div class="cp-control-head"><strong>调整工具</strong><button class="studio-button neutral cp-head-export" id="cpExportBtn">导出当前预览 PNG</button></div>
               <div class="cp-inspector-tabs" id="cpInspectorTabs">
                 <button class="on" data-cp-inspector="basic">色彩调节</button>
                 <button data-cp-inspector="curve">通道曲线</button>
@@ -166,7 +166,7 @@
                   <div class="cp-curve-selectors"><label>R<select id="cpCurveR"><option>0</option><option>1</option><option>2</option></select></label><label>G<select id="cpCurveG"><option>0</option><option>1</option><option>2</option></select></label><label>B<select id="cpCurveB"><option>0</option><option>1</option><option>2</option></select></label></div>
                 </div>
               </div>
-              <div class="cp-export-row"><button class="studio-button neutral" id="cpRecipeBtn">粘贴参数</button><button class="studio-button prominent" id="cpExportBtn">导出当前预览 PNG</button></div>
+              <div class="cp-export-row"><button class="studio-button neutral" id="cpCopyBtn">复制参数</button><button class="studio-button prominent" id="cpRecipeBtn">粘贴参数</button></div>
             </div>
           </div>
         </div>

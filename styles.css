@@ -66,6 +66,7 @@
 .engineering-row{flex-wrap:wrap;gap:10px 12px}.engineering-row label{white-space:nowrap}.engineering-row select{min-width:120px;max-width:100%;flex:1 1 130px;width:0}.engineering-row #engineeringCommand{flex-basis:175px}.engineering-row .studio-button{flex-shrink:0;white-space:nowrap}
 
 #cpPhotoStage{cursor:pointer}#cpPhotoStage:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cp-control-head .cp-head-export{margin-left:auto;height:28px;padding:0 10px;font-size:11px;white-space:nowrap}
 
 .cp-recipe-dialog{width:min(420px,calc(100vw - 32px));padding:22px;border:1px solid var(--stroke);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 20px 64px #0008}
 .cp-recipe-dialog::backdrop{background:#0009;backdrop-filter:blur(4px)}
