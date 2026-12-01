@@ -35,7 +35,7 @@
 /* Cross Processing mirrors the desktop inspector: fixed header + two tabs + one pane at a time. */
 .cp-grid{grid-template-columns:minmax(0,1fr) minmax(340px,370px)}
 .cp-preview{min-height:480px}.cp-preview canvas{max-height:70vh}
-.cp-controls{height:min(650px,calc(100dvh - 190px));padding:0!important;overflow:hidden!important;display:grid;grid-template-rows:50px 44px minmax(0,1fr) 58px}
+.cp-controls{height:min(650px,calc(100dvh - 190px));padding:0!important;overflow:hidden!important;display:grid;grid-template-rows:50px 44px minmax(0,1fr) auto}
 .cp-control-head{display:flex;align-items:center;padding:0 17px;border-bottom:1px solid var(--stroke)}.cp-control-head strong{font-size:14px}.cp-control-head span{margin-left:auto;color:var(--muted);font-size:10px}
 .cp-inspector-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--stroke)}.cp-inspector-tabs button{position:relative;border:0;background:transparent;color:#9da0aa}.cp-inspector-tabs button.on{color:#f4f6fc;font-weight:600}.cp-inspector-tabs button.on:after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;background:var(--accent);border-radius:1px}
 .cp-inspector-body{min-height:0;position:relative}.cp-inspector-pane{display:none;height:100%;min-height:0;overflow:auto;padding:10px 16px 12px}.cp-inspector-pane.active{display:block}.cp-inspector-pane::-webkit-scrollbar{width:5px}.cp-inspector-pane::-webkit-scrollbar-thumb{background:#45454b;border-radius:5px}
@@ -46,11 +46,10 @@
 .cp-import-field:focus-within{border-color:var(--accent)}.cp-import-field:has(input[aria-invalid=true]){border-color:#ff858d}
 .cp-import-field input{flex:1;min-width:0;height:100%;border:0;background:transparent;color:var(--ink);padding:0 11px;font:12px ui-monospace,Consolas,monospace;outline:none}.cp-import-field input::placeholder{font-family:inherit;color:var(--muted)}
 .cp-paste-icon{display:grid;place-items:center;flex:0 0 35px;align-self:stretch;border:0;border-left:1px solid var(--stroke);background:transparent;color:var(--ink);padding:0}.cp-paste-icon:hover,.cp-paste-icon:focus-visible{background:color-mix(in srgb,var(--accent) 22%,var(--panel));color:var(--accent);outline:none}
-.cp-import-label,.cp-import-apply,.cp-current-group[hidden]{display:none!important}
-.cp-inspector-body{display:grid;grid-template-rows:auto minmax(0,1fr)}.cp-current-inline{padding:10px 16px 0}.cp-current-inline .cp-param-chip{margin-top:0}.cp-current-inline[hidden]{display:none!important}.cp-layout-b .cp-inspector-body{grid-template-rows:minmax(0,1fr)}
-.cp-layout-b{grid-template-rows:50px 44px minmax(0,1fr) auto}.cp-layout-b .cp-export-row{gap:11px;padding:12px 14px 14px;background:color-mix(in srgb,var(--panel) 93%,#4b4c55)}
-.cp-layout-b .cp-current-group,.cp-layout-b .cp-import-form{display:grid;gap:5px}.cp-layout-b .cp-recipe-label{display:block!important;color:var(--muted);font-size:11px;font-weight:500}.cp-layout-b .cp-import-apply{display:block!important;flex:0 0 62px;padding:0 8px;font-size:12px}
-.cp-layout-b .cp-current-group .cp-param-chip{margin:0!important;background:color-mix(in srgb,var(--panel) 85%,#42434a)!important;color:var(--ink);border:1px solid var(--stroke);text-align:left;padding-left:11px;padding-right:30px}.cp-layout-b .cp-current-group .cp-param-chip::after{opacity:1;right:12px}.cp-layout-b .cp-current-group .cp-param-chip:hover{border-color:var(--accent)}
+.cp-inspector-body{display:grid;grid-template-rows:minmax(0,1fr)}
+.cp-export-row{gap:11px;padding:12px 14px 14px;background:color-mix(in srgb,var(--panel) 93%,#4b4c55)}
+.cp-current-group,.cp-import-form{display:grid;gap:5px;min-width:0}.cp-recipe-label{display:block;color:var(--muted);font-size:11px;font-weight:500}.cp-import-apply{flex:0 0 62px;padding:0 8px;font-size:12px}
+.cp-current-group .cp-param-chip{margin:0!important;width:100%;background:color-mix(in srgb,var(--panel) 85%,#42434a)!important;color:var(--ink);border:1px solid var(--stroke);text-align:left;padding-left:11px;padding-right:30px}.cp-current-group .cp-param-chip::after{opacity:1;right:12px}.cp-current-group .cp-param-chip:hover{border-color:var(--accent)}
 
 /* Desktop-style settings dialog. */
 .settings-overlay{position:fixed;z-index:180;inset:0;background:#000a;backdrop-filter:blur(7px);display:grid;place-items:center}.settings-overlay[hidden]{display:none}.settings-dialog{width:min(790px,calc(100vw - 58px));height:min(556px,calc(100vh - 75px));background:#18181a;border:1px solid #333337;border-radius:13px;overflow:hidden;display:grid;grid-template-columns:194px minmax(0,1fr);box-shadow:0 22px 70px #0008}
@@ -83,21 +82,25 @@
 .cp-param-chip::after{content:"";position:absolute;right:10px;top:10px;width:8px;height:10px;border:1px solid currentColor;border-radius:2px;box-shadow:2px -2px 0 -1px var(--accent),3px -3px 0 -1px currentColor;opacity:0;transition:opacity .12s ease;pointer-events:none}
 .cp-param-chip:hover::after,.cp-param-chip:focus-visible::after{opacity:1}
 
-/* Rounded select pickers for cross processing and engineering mode. */
+/* Shared select appearance across the entire workspace. */
+select{border-radius:7px;cursor:pointer;color:var(--ink);background:color-mix(in srgb,var(--panel) 85%,#42434a);border:1px solid var(--stroke);outline:none}
+select:focus-visible{border-color:var(--accent);outline:1px solid var(--accent);outline-offset:1px}
+select:disabled{opacity:.5;cursor:not-allowed}
 @supports (appearance:base-select) and selector(::picker(select)){
-  :is(.cp-controls,.engineering-row) select,:is(.cp-controls,.engineering-row) select::picker(select){appearance:base-select}
-  :is(.cp-controls,.engineering-row) select{align-items:center;gap:6px;cursor:pointer}
+  select,select::picker(select){appearance:base-select}
+  select{align-items:center;gap:6px}
   .cp-controls select{min-width:0}
-  :is(.cp-controls,.engineering-row) select::picker-icon{color:var(--muted);font-size:10px}
-  :is(.cp-controls,.engineering-row) select:open{border-color:var(--accent)}
-  :is(.cp-controls,.engineering-row) select::picker(select){
+  select::picker-icon{color:var(--muted);font-size:10px}
+  select:open{border-color:var(--accent)}
+  select::picker(select){
     margin-block:4px;padding:4px;max-height:300px;overflow:auto;
     border:1px solid var(--stroke);border-radius:10px;
     background:color-mix(in srgb,var(--panel) 90%,#42434a);color:var(--ink);
     box-shadow:0 8px 24px #0005;
   }
-  :is(.cp-controls,.engineering-row) select option{min-height:30px;padding:7px 9px;border-radius:6px;gap:8px;cursor:pointer;white-space:normal}
-  :is(.cp-controls,.engineering-row) select option:checked{background:color-mix(in srgb,var(--accent) 18%,var(--panel));color:var(--ink)}
-  :is(.cp-controls,.engineering-row) select option:hover,:is(.cp-controls,.engineering-row) select option:focus-visible{background:color-mix(in srgb,var(--accent) 27%,var(--panel));color:var(--ink);outline:none}
-  :is(.cp-controls,.engineering-row) select option::checkmark{order:1;margin-left:auto;color:var(--accent)}
+  select option{min-height:30px;padding:7px 9px;border-radius:6px;gap:8px;cursor:pointer;white-space:normal}
+  select option:checked{background:color-mix(in srgb,var(--accent) 18%,var(--panel));color:var(--ink)}
+  select option:hover,select option:focus-visible{background:color-mix(in srgb,var(--accent) 27%,var(--panel));color:var(--ink);outline:none}
+  select option::checkmark{order:1;margin-left:auto;color:var(--accent)}
+  select option:disabled{opacity:.5;cursor:not-allowed}
 }

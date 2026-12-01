@@ -785,10 +785,6 @@ async function pasteCpRecipe(){
   input.value=raw;applyCpImport(raw);
 }
 function setupCpRecipeLayout(){
-  const panel=$('cpRecipeFooter').closest('.cp-controls');
-  if(new URLSearchParams(location.search).get('cpLayout')==='b'){
-    panel.classList.add('cp-layout-b');const group=$('cpCurrentGroup');group.hidden=false;group.append($('cpParamChip'));$('cpCurrentInline').hidden=true;
-  }
   const input=$('cpImportInput');
   $('cpImportForm').onsubmit=e=>{e.preventDefault();applyCpImport(input.value);};
   input.oninput=()=>input.removeAttribute('aria-invalid');

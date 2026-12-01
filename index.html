@@ -8,9 +8,9 @@
   <meta name="description" content="Pentax Labs Web">
   <title>Pentax Labs</title>
   <link rel="icon" type="image/x-icon" href="./favicon.ico">
-  <link rel="stylesheet" href="./styles.css?v=20261201-cpfix1">
+  <link rel="stylesheet" href="./styles.css?v=20261201-unified2">
   <link rel="stylesheet" href="./intro.css?v=20261201-cpfix1">
-  <script type="module" src="./app.js?v=20261201-cpfix1"></script>
+  <script type="module" src="./app.js?v=20261201-unified2"></script>
 </head>
 <body>
   <div class="intro-overlay" id="introOverlay" aria-hidden="true">
@@ -155,7 +155,6 @@
                 <button data-cp-inspector="curve">通道曲线</button>
               </div>
               <div class="cp-inspector-body">
-                <div class="cp-current-inline" id="cpCurrentInline"><button class="studio-button prominent block cp-param-chip" id="cpParamChip" title="点击复制当前正负逆冲参数" aria-label="复制当前正负逆冲参数">-- -- -- -- -- -- -- -- -- --</button></div>
                 <div class="cp-inspector-pane active" data-cp-inspector-pane="basic">
                   <div class="cp-select-row"><label>生成模式<select id="cpMode"><option value="random">随机预设</option><option value="extended">扩展基底</option></select></label><label>原厂矩阵基底<select id="cpBase"></select></label></div>
                   <div id="cpNativeControls" class="cp-native-controls"></div>
@@ -168,7 +167,7 @@
                 </div>
               </div>
               <div class="cp-export-row" id="cpRecipeFooter">
-                <div class="cp-current-group" id="cpCurrentGroup" hidden><span class="cp-recipe-label">当前配方</span></div>
+                <div class="cp-current-group"><span class="cp-recipe-label">当前配方</span><button class="studio-button neutral cp-param-chip" id="cpParamChip" title="点击复制当前正负逆冲参数" aria-label="复制当前正负逆冲参数">-- -- -- -- -- -- -- -- -- --</button></div>
                 <form class="cp-import-form" id="cpImportForm">
                   <label class="cp-recipe-label cp-import-label" for="cpImportInput">导入配方</label>
                   <div class="cp-import-line">
