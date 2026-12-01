@@ -653,10 +653,11 @@ async function exportSeason(){
 
 async function exportIstdFirmware(){
   try{
-    let response=await fetch('./assets/istd_chinese.bin',{cache:'no-cache'});
-    if(!response.ok)response=await fetch('../app/lab_assets/istd_chinese.bin',{cache:'no-cache'});
+    const response=await fetch('./assets/istd_chinese.bin?v=R109-a215a655',{cache:'no-cache'});
     if(!response.ok)throw Error('中文固件资源加载失败');
     const data=new Uint8Array(await response.arrayBuffer());
+    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),v=>v.toString(16).padStart(2,'0')).join('');
+    if(data.length!==4456448||digest!=='a215a655572a3cae0026e00482a4cb333cc74ae4bfb1ce63a37124e27089b896')throw Error('R109 固件完整性校验失败，请刷新后重试');
     if(window.showDirectoryPicker){
       const root=await chooseExportRoot('pentax-labs-istd-firmware-root');
       await writeFilesToDirectory(root,{'FWDC112B.BIN':data});notify('FWDC112B.BIN 已直接写入 '+(root.name||'所选目录'));return;
