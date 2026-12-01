@@ -770,13 +770,29 @@ async function copyCpRecipe(){
   }
   notify('已复制当前正负逆冲 10B 参数');
 }
+function applyCpImport(raw){
+  if(!state.cpNative)return false;
+  const input=$('cpImportInput');
+  if(!raw.trim()){notify('请输入或粘贴正负逆冲参数');return false;}
+  let recipe;try{recipe=parseCpRecipe(raw,state.cpNative);}catch(err){input.setAttribute('aria-invalid','true');notify(err.message||'未识别到有效的正负逆冲参数');return false;}
+  state.cpMode=recipe.mode;state.cpBaseIndex=recipe.baseIndex;state.cpControls=recipe.controls;state.cpCurves=recipe.curves;state.cpFlag=recipe.flag;
+  input.value='';input.removeAttribute('aria-invalid');renderCpUi();queueCpRender();notify(recipe.flag?'已应用色彩参数；非零内部标志暂不参与预览':state.cpOriginal?'已应用正负逆冲参数':'已应用 10B 参数，请选择照片预览');return true;
+}
 async function pasteCpRecipe(){
   if(!state.cpNative)return;
-  let raw;try{raw=await navigator.clipboard.readText();}catch{notify('无法读取剪贴板，请允许浏览器读取剪贴板后重试');return;}
+  const input=$('cpImportInput');let raw;try{raw=await navigator.clipboard.readText();}catch{input.focus();notify('请按 Ctrl+V（Mac：⌘V）粘贴参数');return;}
   if(!raw.trim()){notify('剪贴板为空');return;}
-  let recipe;try{recipe=parseCpRecipe(raw,state.cpNative);}catch(err){notify(err.message||'未识别到有效的正负逆冲参数');return;}
-  state.cpMode=recipe.mode;state.cpBaseIndex=recipe.baseIndex;state.cpControls=recipe.controls;state.cpCurves=recipe.curves;state.cpFlag=recipe.flag;
-  renderCpUi();renderCp();notify(recipe.flag?'已应用色彩参数；非零内部标志暂不参与预览':state.cpOriginal?'已从剪贴板应用正负逆冲参数':'已应用 10B 参数，请选择照片预览');
+  input.value=raw;applyCpImport(raw);
+}
+function setupCpRecipeLayout(){
+  const panel=$('cpRecipeFooter').closest('.cp-controls');
+  if(new URLSearchParams(location.search).get('cpLayout')==='b'){
+    panel.classList.add('cp-layout-b');const group=$('cpCurrentGroup');group.hidden=false;group.append($('cpParamChip'));$('cpCurrentInline').hidden=true;
+  }
+  const input=$('cpImportInput');
+  $('cpImportForm').onsubmit=e=>{e.preventDefault();applyCpImport(input.value);};
+  input.oninput=()=>input.removeAttribute('aria-invalid');
+  input.onpaste=e=>{const raw=e.clipboardData?.getData('text/plain');if(!raw)return;e.preventDefault();input.value=raw;applyCpImport(raw);};
 }
 function installEvents(){
   $('navToggle').onclick=openNav;$('navMask').onclick=closeNav;$('homeBtn').onclick=()=>goPage('filters');
@@ -846,8 +862,8 @@ function installEvents(){
   $('cpMode').onchange=()=>{state.cpMode=$('cpMode').value==='extended'?'extended':'random';state.cpBaseIndex=0;state.cpControls=[0,0,0,0,0];state.cpFlag=0;if(state.cpMode==='random'&&new Set(state.cpCurves).size<3)state.cpCurves='210';renderCpUi();renderCp();};
   $('cpBase').onchange=()=>{state.cpBaseIndex=Number($('cpBase').value)||0;renderCpUi();renderCp();};
   ['R','G','B'].forEach((name,index)=>{$('cpCurve'+name).onchange=()=>chooseCpCurve(index,$('cpCurve'+name).value);});
-  $('cpCopyBtn').onclick=copyCpRecipe;$('cpParamChip').onclick=copyCpRecipe;
-  $('cpRecipeBtn').onclick=pasteCpRecipe;
+  $('cpParamChip').onclick=copyCpRecipe;
+  $('cpRecipeBtn').onclick=pasteCpRecipe;setupCpRecipeLayout();
   $('cpExportBtn').onclick=()=>{if(!state.cpOriginal)return notify('请先选择照片');if(cpRenderFrame||cpRenderTimer)renderCp();$('cpCanvas').toBlob(blob=>downloadBlob('PentaxLabs_CP.png',blob,'image/png'),'image/png');};
   $('firmwareExportBtn').onclick=exportIstdFirmware;
   $('afOffset').oninput=()=>{$('afValue').textContent=(Number($('afOffset').value)>=0?'+':'')+$('afOffset').value;};$('afExportBtn').onclick=async()=>{try{const files=buildFocusFiles(Number($('afOffset').value));if(window.showDirectoryPicker){const root=await chooseExportRoot('pentax-labs-istd-af-root');await writeFilesToDirectory(root,files);notify('调焦文件已直接写入 '+(root.name||'所选目录'));return;}downloadBlob('PentaxLabs_istD_AF.zip',buildFocusZip(Number($('afOffset').value)),'application/zip');}catch(e){if(e?.name!=='AbortError')notify(e.message||String(e));}};

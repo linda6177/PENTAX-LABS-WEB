@@ -155,8 +155,8 @@
                 <button data-cp-inspector="curve">通道曲线</button>
               </div>
               <div class="cp-inspector-body">
+                <div class="cp-current-inline" id="cpCurrentInline"><button class="studio-button prominent block cp-param-chip" id="cpParamChip" title="点击复制当前正负逆冲参数" aria-label="复制当前正负逆冲参数">-- -- -- -- -- -- -- -- -- --</button></div>
                 <div class="cp-inspector-pane active" data-cp-inspector-pane="basic">
-                  <button class="studio-button prominent block cp-param-chip" id="cpParamChip" title="点击复制当前正负逆冲参数" aria-label="复制当前正负逆冲参数">-- -- -- -- -- -- -- -- -- --</button>
                   <div class="cp-select-row"><label>生成模式<select id="cpMode"><option value="random">随机预设</option><option value="extended">扩展基底</option></select></label><label>原厂矩阵基底<select id="cpBase"></select></label></div>
                   <div id="cpNativeControls" class="cp-native-controls"></div>
                 </div>
@@ -167,7 +167,19 @@
                   <div class="cp-curve-selectors"><label>R<select id="cpCurveR"><option>0</option><option>1</option><option>2</option></select></label><label>G<select id="cpCurveG"><option>0</option><option>1</option><option>2</option></select></label><label>B<select id="cpCurveB"><option>0</option><option>1</option><option>2</option></select></label></div>
                 </div>
               </div>
-              <div class="cp-export-row"><button class="studio-button neutral" id="cpCopyBtn">复制参数</button><button class="studio-button prominent" id="cpRecipeBtn">粘贴参数</button></div>
+              <div class="cp-export-row" id="cpRecipeFooter">
+                <div class="cp-current-group" id="cpCurrentGroup" hidden><span class="cp-recipe-label">当前配方</span></div>
+                <form class="cp-import-form" id="cpImportForm">
+                  <label class="cp-recipe-label cp-import-label" for="cpImportInput">导入配方</label>
+                  <div class="cp-import-line">
+                    <div class="cp-import-field">
+                      <input id="cpImportInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="粘贴或输入正负逆冲参数" title="Ctrl+V 粘贴；手动输入后按 Enter 应用" placeholder="粘贴参数 · Ctrl+V">
+                      <button type="button" class="cp-paste-icon" id="cpRecipeBtn" title="从剪贴板粘贴" aria-label="从剪贴板粘贴"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1.5"/><path d="M8 5H6a2 2 0 0 0-2 2v13a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V7a2 2 0 0 0-2-2h-2M8 13h8m-3-3 3 3-3 3"/></svg></button>
+                    </div>
+                    <button type="submit" class="studio-button prominent cp-import-apply">应用</button>
+                  </div>
+                </form>
+              </div>
             </div>
           </div>
         </div>
