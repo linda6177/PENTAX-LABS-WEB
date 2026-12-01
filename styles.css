@@ -66,7 +66,8 @@
 .engineering-row{flex-wrap:wrap;gap:10px 12px}.engineering-row label{white-space:nowrap}.engineering-row select{min-width:120px;max-width:100%;flex:1 1 130px;width:0}.engineering-row #engineeringCommand{flex-basis:175px}.engineering-row .studio-button{flex-shrink:0;white-space:nowrap}
 
 #cpPhotoStage{cursor:pointer}#cpPhotoStage:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.cp-control-head .cp-head-export{margin-left:auto;height:28px;padding:0 10px;font-size:11px;white-space:nowrap}
+.header-right #cpExportBtn{white-space:nowrap}
+.header-right button[hidden]{display:none!important}
 
 .cp-recipe-dialog{width:min(420px,calc(100vw - 32px));padding:22px;border:1px solid var(--stroke);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 20px 64px #0008}
 .cp-recipe-dialog::backdrop{background:#0009;backdrop-filter:blur(4px)}
@@ -75,20 +76,21 @@
 .cp-recipe-dialog textarea:focus{border-color:var(--accent)}.cp-recipe-dialog textarea[aria-invalid=true]{border-color:#ff858d}
 .cp-recipe-dialog #cpRecipeError{color:#ff858d;min-height:19px;margin:6px 0 10px}.cp-recipe-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
-/* Cross-processing select pickers: retain native keyboard and selection behavior. */
+/* Rounded select pickers for cross processing and engineering mode. */
 @supports (appearance:base-select) and selector(::picker(select)){
-  .cp-controls select,.cp-controls select::picker(select){appearance:base-select}
-  .cp-controls select{align-items:center;gap:6px;cursor:pointer;min-width:0}
-  .cp-controls select::picker-icon{color:var(--muted);font-size:10px}
-  .cp-controls select:open{border-color:var(--accent)}
-  .cp-controls select::picker(select){
+  :is(.cp-controls,.engineering-row) select,:is(.cp-controls,.engineering-row) select::picker(select){appearance:base-select}
+  :is(.cp-controls,.engineering-row) select{align-items:center;gap:6px;cursor:pointer}
+  .cp-controls select{min-width:0}
+  :is(.cp-controls,.engineering-row) select::picker-icon{color:var(--muted);font-size:10px}
+  :is(.cp-controls,.engineering-row) select:open{border-color:var(--accent)}
+  :is(.cp-controls,.engineering-row) select::picker(select){
     margin-block:4px;padding:4px;max-height:300px;overflow:auto;
     border:1px solid var(--stroke);border-radius:10px;
     background:color-mix(in srgb,var(--panel) 90%,#42434a);color:var(--ink);
     box-shadow:0 8px 24px #0005;
   }
-  .cp-controls select option{min-height:30px;padding:7px 9px;border-radius:6px;gap:8px;cursor:pointer;white-space:normal}
-  .cp-controls select option:checked{background:color-mix(in srgb,var(--accent) 18%,var(--panel));color:var(--ink)}
-  .cp-controls select option:hover,.cp-controls select option:focus-visible{background:color-mix(in srgb,var(--accent) 27%,var(--panel));color:var(--ink);outline:none}
-  .cp-controls select option::checkmark{order:1;margin-left:auto;color:var(--accent)}
+  :is(.cp-controls,.engineering-row) select option{min-height:30px;padding:7px 9px;border-radius:6px;gap:8px;cursor:pointer;white-space:normal}
+  :is(.cp-controls,.engineering-row) select option:checked{background:color-mix(in srgb,var(--accent) 18%,var(--panel));color:var(--ink)}
+  :is(.cp-controls,.engineering-row) select option:hover,:is(.cp-controls,.engineering-row) select option:focus-visible{background:color-mix(in srgb,var(--accent) 27%,var(--panel));color:var(--ink);outline:none}
+  :is(.cp-controls,.engineering-row) select option::checkmark{order:1;margin-left:auto;color:var(--accent)}
 }

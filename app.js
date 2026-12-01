@@ -308,7 +308,7 @@ function renderNav(){
 function goPage(key){
   state.currentPage=key;
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.dataset.page===key));
-  $('headerSlots').parentElement.style.visibility=key==='filters'?'visible':'hidden';$('exportScriptBtn').style.visibility=key==='filters'?'visible':'hidden';closeNav();renderNav();persist();
+  $('headerSlots').parentElement.style.visibility=key==='filters'?'visible':'hidden';$('exportScriptBtn').hidden=key!=='filters';$('cpExportBtn').hidden=key!=='cp';closeNav();renderNav();persist();
   $('footerContext').style.visibility=key==='filters'?'visible':'hidden';
   if(location.hash!=='#'+key) history.replaceState(null,'','#'+key);
 }

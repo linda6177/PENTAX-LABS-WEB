@@ -32,6 +32,7 @@
       </div>
       <div class="header-right">
         <button class="studio-button prominent" id="exportScriptBtn">导出脚本</button>
+        <button class="studio-button prominent" id="cpExportBtn" hidden>导出当前预览 PNG</button>
       </div>
     </header>
 
@@ -148,7 +149,7 @@
           <div class="cp-grid">
             <div class="tool-card cp-preview" id="cpPhotoStage" role="button" tabindex="0" aria-label="选择照片"><canvas id="cpCanvas"></canvas><div id="cpEmpty">选择照片开始</div></div>
             <div class="tool-card cp-controls">
-              <div class="cp-control-head"><strong>调整工具</strong><button class="studio-button neutral cp-head-export" id="cpExportBtn">导出当前预览 PNG</button></div>
+              <div class="cp-control-head"><strong>调整工具</strong><span>ROM</span></div>
               <div class="cp-inspector-tabs" id="cpInspectorTabs">
                 <button class="on" data-cp-inspector="basic">色彩调节</button>
                 <button data-cp-inspector="curve">通道曲线</button>
